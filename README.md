@@ -56,9 +56,12 @@ The downloader supports several optional command-line arguments to customise its
 |---|---|---|
 | `--debug`| `False`| Enabled debug logging for troubleshooting. |
 | `--bookmarks` | `False` | Enables extracting a logged in users bookmarks to download, requires a valid onlyhaven account with `--username` and `--password` provided |
+| `--metadata` | `False` | Saves posts, dms, creator metadata to a database file, includes captions, bookmark counters and download stats. |
 | `--download-dir` | `Downloads/onlyhaven` | Specifies the directory where downloaded content will be saved. |
+| `--database-file` | `onlyhaven.db` | Specifies the file where the metadata database will save information to, defaults to the root of the tool. Only functions with `--metadata` flag. |
 | `--username` | `None` | With `--bookmarks` passed, will use this username to login to onlyhaven to extract bookmarks. |
 | `--password` | `None` | With `--bookmarks` passed, will use this password to login to onlyhaven to extract bookmarks.|
+
 
 ## Project Information
 

@@ -1,6 +1,7 @@
 import asyncio
 import logging
 
+from onlyhaven.core.database import Database
 from onlyhaven.core.network import Network
 from onlyhaven.shared.config import Config
 from onlyhaven.shared.models import Creator, Post, Attachment, DM
@@ -8,10 +9,11 @@ from onlyhaven.shared.util import format_bytes, format_duration
 
 
 class OnlyHaven:
-    def __init__(self, network: Network, config: Config):
+    def __init__(self, network: Network, config: Config, database: Database):
         self._logger = logging.getLogger("onlyhaven")
         self._network = network
         self._config = config
+        self._database = database
 
     async def run(self):
         creators = {}
@@ -26,6 +28,7 @@ class OnlyHaven:
                 creators[creator.id] = creator
 
         for creator in creators.values():
+            await self._database.add_creator(creator)
             await self._handle_creator(creator)
             return
 
@@ -74,15 +77,23 @@ class OnlyHaven:
             if downloaded_bytes <= 0 or time_taken <= 0:
                 continue
 
+            await self._on_download_complete(
+                attachment=attachment,
+                creator=creator,
+                downloaded_bytes=downloaded_bytes,
+                time_taken=time_taken,
+                post=(
+                    parent if isinstance(parent, Post)
+                    else None
+                ),
+                dm=(
+                    parent if isinstance(parent, DM)
+                    else None
+                ),
+            )
+
             total_downloaded_bytes += downloaded_bytes
             total_downloaded += 1
-
-            self._logger.info(
-                f"{format_bytes(downloaded_bytes):<10} ┃ "
-                f"{format_duration(time_taken):<10} ┃ "
-                f"{attachment.path.parent.name}/{attachment.path.name} ┃ "
-                f"{parent.url}"
-            )
 
         self._logger.info(
             f"{format_bytes(total_downloaded_bytes):<10} ┃ "
@@ -98,3 +109,38 @@ class OnlyHaven:
     ) -> tuple[str, Attachment, int, float | int]:
         downloaded_bytes, time_taken = await self._network.download(creator, attachment)
         return parent_id, attachment, downloaded_bytes, time_taken
+
+    async def _on_download_complete(
+            self,
+            attachment: Attachment,
+            creator: Creator,
+            downloaded_bytes: int,
+            time_taken: int | float,
+            post: Post | None = None,
+            dm: DM | None = None,
+    ) -> None:
+        parent = post if post else dm
+
+        if parent is None:
+            return
+
+        self._logger.info(
+            f"{format_bytes(downloaded_bytes):<10} ┃ "
+            f"{format_duration(time_taken):<10} ┃ "
+            f"{attachment.path.parent.name}/{attachment.path.name} ┃ "
+            f"{parent.url}"
+        )
+
+        if post:
+            await self._database.add_post(post, creator.id)
+
+        if dm:
+            await self._database.add_dm(dm, creator.id)
+
+        await self._database.add_download(
+            attachment=attachment,
+            size=downloaded_bytes,
+            time_taken=time_taken,
+            post_id=post.id if post else None,
+            dm_id=dm.id if dm else None
+        )

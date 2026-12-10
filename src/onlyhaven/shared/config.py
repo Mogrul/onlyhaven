@@ -37,6 +37,19 @@ def _get_args() -> Namespace:
     )
 
     parser.add_argument(
+        "--metadata",
+        action="store_true",
+        help="save metadata to database file",
+    )
+
+    parser.add_argument(
+        "--database-file",
+        type=Path,
+        default=Path("onlyhaven.db"),
+        help="path to metadata database file",
+    )
+
+    parser.add_argument(
         "urls",
         nargs="*",
         default=[],
@@ -51,9 +64,11 @@ class Config:
 
         self.debug: bool = args.debug
         self.bookmarks: bool = args.bookmarks
+        self.metadata: bool = args.metadata
         self.username: str = args.username
         self.password: str = args.password
         self.download_dir: Path = args.download_dir
+        self.database_file: Path = args.database_file
         self.urls: list[str] = args.urls
         self.parsed_urls: list[tuple[str, str]] = []
 
@@ -61,9 +76,14 @@ class Config:
 
     def _verify(self):
         self.download_dir.mkdir(parents=True, exist_ok=True)
+        self.database_file.parent.mkdir(parents=True, exist_ok=True)
 
         if self.bookmarks and not (self.username or self.password):
             print("--bookmarks provided without --username or --password")
+            sys.exit(1)
+
+        if not self.bookmarks and not self.urls:
+            print("--bookmarks not provided and no urls provided, can't download anything")
             sys.exit(1)
 
         for url in self.urls:
