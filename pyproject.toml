@@ -1,13 +1,17 @@
 [project]
 name = "onlyhaven"
 version = "0.1.0"
-description = "Add your description here"
+description = "downloads content of creators from onlyhaven"
 readme = "README.md"
 authors = [
     { name = "Morgan Wiggins", email = "mogrul.py@gmail.com" }
 ]
 requires-python = ">=3.15"
-dependencies = []
+license = "LicenseRef-PolyForm-Noncommercial-1.0.0"
+license-files = ["LICENSE"]
+dependencies = [
+    "httpx>=0.29.0",
+]
 
 [project.scripts]
 onlyhaven = "onlyhaven:main"
