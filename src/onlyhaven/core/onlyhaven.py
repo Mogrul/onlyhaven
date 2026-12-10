@@ -55,7 +55,6 @@ class OnlyHaven:
         )
 
         total_downloaded_bytes = 0
-        total_time_downloading = 0
         total_downloaded = 0
         async for task in asyncio.as_completed(tasks):
             result = await task
@@ -68,15 +67,15 @@ class OnlyHaven:
                 continue
 
             parent_id, attachment, downloaded_bytes, time_taken = result
-            total_downloaded_bytes += downloaded_bytes
-            total_time_downloading += time_taken
-            total_downloaded += 1
 
             if not (parent := data_store.get(parent_id)):
                 continue
 
             if downloaded_bytes <= 0 or time_taken <= 0:
                 continue
+
+            total_downloaded_bytes += downloaded_bytes
+            total_downloaded += 1
 
             self._logger.info(
                 f"{format_bytes(downloaded_bytes):<10} ┃ "
@@ -86,9 +85,8 @@ class OnlyHaven:
             )
 
         self._logger.info(
-            f"{format_bytes(total_downloaded_bytes)} ┃ "
-            f"{format_duration(total_time_downloading)} ┃ "
-            f"{total_downloaded} files ┃ "
+            f"{format_bytes(total_downloaded_bytes):<10} ┃ "
+            f"{total_downloaded:<5} files ┃ "
             f"{creator.name} ┃ {creator.url}"
         )
 
